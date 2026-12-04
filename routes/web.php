@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\OrderStatus;
+use App\Models\Order;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
@@ -66,6 +68,12 @@ Route::post('/checkout/complete', function () {
 
     $apiUpload = $response->json();
     $portraitUpload['api'] = $apiUpload;
+
+    Order::query()->whereKey($portraitUpload['order_id'] ?? null)->update([
+        'status' => OrderStatus::Paid,
+        'paid_at' => now(),
+        'api_response' => $apiUpload,
+    ]);
     $portraitUpload['payment_complete'] = true;
 
     session([
@@ -104,8 +112,29 @@ Route::post('/upload', function () {
         );
     }, $uploads);
 
+    $orderDetails = [
+        'name' => $validated['name'],
+        'email' => $validated['email'],
+        'photo_paths' => $paths,
+        'amount_in_cents' => Order::PRICE_IN_CENTS,
+        'status' => OrderStatus::AwaitingPayment,
+    ];
+
+    $unpaidOrder = Order::query()
+        ->whereKey(session('portrait_upload.order_id'))
+        ->where('status', OrderStatus::AwaitingPayment)
+        ->first();
+
+    if ($unpaidOrder) {
+        $unpaidOrder->update($orderDetails);
+        $order = $unpaidOrder;
+    } else {
+        $order = Order::create($orderDetails);
+    }
+
     session([
         'portrait_upload' => [
+            'order_id' => $order->id,
             'path' => $paths[0],
             'paths' => $paths,
             'name' => $validated['name'],
