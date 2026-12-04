@@ -402,6 +402,15 @@ details p {
     max-width: 780px;
 }
 
+.back-link {
+    display: inline-block;
+    margin-bottom: 2.5rem;
+}
+
+.back-link:hover {
+    color: #fc8b00;
+}
+
 .flow-intro h1 {
     font-size: clamp(3.8rem, 8vw, 8rem);
 }

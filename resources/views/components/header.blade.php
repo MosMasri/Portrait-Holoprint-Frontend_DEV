@@ -8,7 +8,7 @@
             <a href="{{ route('how-it-works') }}" @if (request()->routeIs('how-it-works')) aria-current="page" @endif>How it works</a>
             <a href="{{ route('process') }}" @if (request()->routeIs('process')) aria-current="page" @endif>The process</a>
             <a href="{{ route('faq') }}" @if (request()->routeIs('faq')) aria-current="page" @endif>FAQ</a>
-            <a class="nav-order" href="{{ route('checkout') }}">Order <span>€899</span></a>
+            <a class="nav-order" href="{{ route('checkout') }}">Order <span>€350</span></a>
         </nav>
     </div>
 </header>

@@ -21,20 +21,45 @@ class ExampleTest extends TestCase
 
     public function test_each_header_page_has_its_own_route(): void
     {
-        $this->get(route('how-it-works'))->assertOk()->assertSee('From your video', false)->assertDontSee('Questions &amp;', false);
-        $this->get(route('process'))->assertOk()->assertSee('Reserve your slot')->assertDontSee('From your video');
-        $this->get(route('faq'))->assertOk()->assertSee('What kind of video should I send?')->assertDontSee('Reserve your slot');
+        $this->get(route('how-it-works'))->assertOk()->assertSee('From your photo', false)->assertDontSee('Questions &amp;', false);
+        $this->get(route('process'))->assertOk()->assertSee('Reserve your slot')->assertDontSee('From your photo');
+        $this->get(route('faq'))->assertOk()->assertSee('What kind of photos should I send?')->assertDontSee('Reserve your slot');
     }
 
-    public function test_a_video_is_uploaded_before_payment_and_marked_ready_after_payment(): void
+    public function test_checkout_links_back_to_the_upload_page(): void
+    {
+        session(['portrait_upload' => ['path' => 'portrait-uploads/front.jpg']]);
+
+        $this->get(route('checkout'))
+            ->assertOk()
+            ->assertSee('href="'.route('upload').'"', false)
+            ->assertSee('Back to your photos');
+    }
+
+    public function test_a_video_upload_is_rejected(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->post(route('upload.submit'), [
+            'portrait_images' => [UploadedFile::fake()->create('portrait.mp4', 10, 'video/mp4')],
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $response->assertSessionHasErrors('portrait_images.0');
+        $this->assertNull(session('portrait_upload'));
+    }
+
+    public function test_photos_are_uploaded_before_payment_and_marked_ready_after_payment(): void
     {
         Storage::fake('local');
         Http::fake(['*/api/videos' => Http::response(['id' => 'test-video'], 201)]);
 
-        $upload = UploadedFile::fake()->create('portrait.mp4', 10, 'video/mp4');
-
         $uploadResponse = $this->post(route('upload.submit'), [
-            'portrait_video' => $upload,
+            'portrait_images' => [
+                UploadedFile::fake()->image('front.jpg'),
+                UploadedFile::fake()->image('side.png'),
+            ],
             'name' => 'Ada Lovelace',
             'email' => 'ada@example.com',
         ]);

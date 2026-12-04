@@ -5,7 +5,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 Route::get('/alt', function () {
     return view('portrait');
@@ -85,35 +84,17 @@ Route::get('/upload', function () {
 
 Route::post('/upload', function () {
     $validated = request()->validate([
-        'portrait_images' => ['required_without_all:portrait_video,portrait_files', 'array', 'max:3'],
+        'portrait_images' => ['required', 'array', 'min:1', 'max:3'],
         'portrait_images.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10485760'],
-        'portrait_files' => ['nullable', 'array', 'max:3'],
-        'portrait_files.*' => ['file', 'mimes:mp4,mov,jpg,jpeg,png,webp,bmp,tif,tiff', 'max:10485760'],
-        'portrait_video' => ['required_without_all:portrait_images,portrait_files', 'nullable', 'file', 'mimes:mp4,mov', 'max:51200'],
         'name' => ['required', 'string', 'max:255'],
         'email' => ['required', 'email', 'max:255'],
+    ], [
+        'portrait_images.required' => 'Choose at least one portrait photo.',
+        'portrait_images.max' => 'Choose no more than three portrait photos.',
+        'portrait_images.*.mimes' => 'Portrait photos must be JPG, PNG or WEBP images.',
     ]);
 
-    $mediaFields = array_filter([
-        $validated['portrait_images'] ?? null,
-        $validated['portrait_files'] ?? null,
-        $validated['portrait_video'] ?? null,
-    ]);
-
-    if (count($mediaFields) !== 1) {
-        throw ValidationException::withMessages([
-            'portrait_images' => 'Choose either one video or up to three images.',
-        ]);
-    }
-
-    $uploads = $validated['portrait_images'] ?? $validated['portrait_files'] ?? [$validated['portrait_video']];
-    $hasVideo = collect($uploads)->contains(fn ($upload) => str_starts_with($upload->getMimeType(), 'video/'));
-
-    if ($hasVideo && count($uploads) > 1) {
-        throw ValidationException::withMessages([
-            'portrait_files' => 'Choose one video or up to three images, not both.',
-        ]);
-    }
+    $uploads = $validated['portrait_images'];
 
     $paths = array_map(function ($upload) {
         return $upload->storeAs(

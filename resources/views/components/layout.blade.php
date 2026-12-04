@@ -1,6 +1,6 @@
 @props([
     'title' => 'Portrait Hologram',
-    'description' => 'Send us a portrait video and we turn it into a unique hologram. Pay first, upload your video, and receive a GIF after approval.',
+    'description' => 'Send us your portrait photos and we turn them into a unique hologram. Upload your photos, pay, and receive a GIF after approval.',
 ])
 
 <!DOCTYPE html>
