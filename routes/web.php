@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\OrderStatus;
+use App\Models\ContactMessage;
+use App\Models\Faq;
 use App\Models\Order;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -9,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 Route::get('/alt', function () {
-    return view('portrait');
+    return view('portrait', ['faqs' => Faq::query()->visibleOnWebsite()->get()]);
 })->middleware('portrait.upload')->name('home');
 
 Route::get('/', function () {
@@ -20,7 +22,26 @@ Route::view('/how-it-works', 'how-it-works')->name('how-it-works');
 
 Route::view('/process', 'process')->name('process');
 
-Route::view('/faq', 'faq')->name('faq');
+Route::get('/faq', function () {
+    return view('faq', ['faqs' => Faq::query()->visibleOnWebsite()->get()]);
+})->name('faq');
+
+Route::view('/contact', 'contact')->name('contact');
+
+Route::post('/contact', function () {
+    $validated = request()->validate([
+        'name' => ['required', 'string', 'max:255'],
+        'email' => ['required', 'email', 'max:255'],
+        'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
+        'message' => ['required', 'string', 'max:5000'],
+    ], [
+        'phone.regex' => 'Please enter a valid phone number.',
+    ]);
+
+    ContactMessage::create($validated);
+
+    return redirect()->route('contact')->with('contact_message_sent', true);
+})->middleware('throttle:5,1')->name('contact.submit');
 
 Route::get('/checkout', function () {
     if (! session()->has('portrait_upload')) {
