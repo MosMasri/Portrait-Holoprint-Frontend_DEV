@@ -37,6 +37,17 @@ class ContactMessageFactory extends Factory
     }
 
     /**
+     * Indicate that a follow-up with the customer is planned.
+     */
+    public function withFollowUp(?\DateTimeInterface $followUpAt = null, ?string $note = null): static
+    {
+        return $this->state(fn (): array => [
+            'follow_up_at' => $followUpAt ?? now()->addDay()->setTime(10, 0),
+            'follow_up_note' => $note ?? 'Call back about the photos',
+        ]);
+    }
+
+    /**
      * Indicate that an admin has read the message.
      */
     public function read(): static

@@ -48,6 +48,14 @@ class ContactMessagesTable
                         : 'Not yet')
                     ->color(fn (ContactMessage $record): string => $record->hasBeenContacted() ? 'success' : 'warning')
                     ->sortable(),
+                TextColumn::make('follow_up_at')
+                    ->label('Follow-up')
+                    ->dateTime('d-m-Y H:i')
+                    ->icon(Heroicon::OutlinedCalendarDays)
+                    ->color(fn (ContactMessage $record): string => $record->isFollowUpOverdue() ? 'danger' : 'info')
+                    ->description(fn (ContactMessage $record): ?string => $record->follow_up_note)
+                    ->placeholder('—')
+                    ->sortable(),
                 IconColumn::make('admin_notes')
                     ->label('Note')
                     ->state(fn (ContactMessage $record): bool => filled($record->admin_notes))
@@ -63,6 +71,9 @@ class ContactMessagesTable
                 TernaryFilter::make('contacted_at')
                     ->label('Contacted')
                     ->nullable(),
+                TernaryFilter::make('follow_up_at')
+                    ->label('Follow-up planned')
+                    ->nullable(),
                 TernaryFilter::make('read_at')
                     ->label('Read')
                     ->nullable(),
@@ -71,6 +82,9 @@ class ContactMessagesTable
                 ViewAction::make(),
                 ContactMessageActions::markAsContacted(),
                 ActionGroup::make([
+                    ContactMessageActions::scheduleFollowUp(),
+                    ContactMessageActions::completeFollowUp(),
+                    ContactMessageActions::cancelFollowUp(),
                     ContactMessageActions::editNotes(),
                     ContactMessageActions::markAsNotContacted(),
                     Action::make('markAsUnread')

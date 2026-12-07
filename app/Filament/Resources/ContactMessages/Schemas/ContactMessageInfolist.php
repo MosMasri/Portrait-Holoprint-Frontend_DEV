@@ -47,10 +47,18 @@ class ContactMessageInfolist
                                 ? 'Contacted on '.$record->contacted_at->format('d-m-Y H:i')
                                 : 'Not contacted yet')
                             ->color(fn (ContactMessage $record): string => $record->hasBeenContacted() ? 'success' : 'warning'),
+                        TextEntry::make('follow_up_at')
+                            ->label('Planned follow-up')
+                            ->dateTime('d-m-Y H:i')
+                            ->color(fn (ContactMessage $record): string => $record->isFollowUpOverdue() ? 'danger' : 'info')
+                            ->placeholder('Nothing planned'),
+                        TextEntry::make('follow_up_note')
+                            ->label('What to do')
+                            ->placeholder('—'),
                         TextEntry::make('admin_notes')
                             ->label('Note')
                             ->placeholder('No note yet')
-                            ->columnSpan(2)
+                            ->columnSpanFull()
                             ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(nl2br(e($state)))),
                     ]),
             ]);

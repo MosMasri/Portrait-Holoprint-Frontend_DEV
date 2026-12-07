@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\ContactMessages\Pages\ListContactMessages;
 use App\Filament\Resources\ContactMessages\Pages\ViewContactMessage;
+use App\Filament\Widgets\FollowUpAgenda;
 use App\Models\ContactMessage;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
@@ -140,6 +141,84 @@ class ContactMessageTest extends TestCase
             ->callAction(TestAction::make('editNotes')->table($contactMessage), data: ['admin_notes' => 'New note']);
 
         $this->assertSame('New note', $contactMessage->refresh()->admin_notes);
+    }
+
+    public function test_an_admin_can_plan_a_follow_up_on_the_message_page(): void
+    {
+        $contactMessage = ContactMessage::factory()->create();
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ViewContactMessage::class, ['record' => $contactMessage->getRouteKey()])
+            ->callAction('scheduleFollowUp', data: [
+                'follow_up_at' => '2026-12-14 10:00',
+                'follow_up_note' => 'Call back about the photos',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertSee('Call back about the photos');
+
+        $contactMessage->refresh();
+        $this->assertSame('2026-12-14 10:00', $contactMessage->follow_up_at->format('Y-m-d H:i'));
+        $this->assertSame('Call back about the photos', $contactMessage->follow_up_note);
+    }
+
+    public function test_a_follow_up_needs_a_date(): void
+    {
+        $contactMessage = ContactMessage::factory()->create();
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ListContactMessages::class)
+            ->callAction(TestAction::make('scheduleFollowUp')->table($contactMessage), data: ['follow_up_at' => null])
+            ->assertHasFormErrors(['follow_up_at' => 'required']);
+
+        $this->assertFalse($contactMessage->refresh()->hasFollowUp());
+    }
+
+    public function test_the_dashboard_agenda_shows_planned_follow_ups_in_date_order(): void
+    {
+        $nextWeek = ContactMessage::factory()->withFollowUp(now()->addWeek(), 'Send a price quote')->create();
+        $tomorrow = ContactMessage::factory()->withFollowUp(now()->addDay())->create();
+        $withoutFollowUp = ContactMessage::factory()->create();
+
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/admin')->assertOk()->assertSee('Agenda: customers to get back to');
+
+        Livewire::test(FollowUpAgenda::class)
+            ->assertCanSeeTableRecords([$tomorrow, $nextWeek], inOrder: true)
+            ->assertCanNotSeeTableRecords([$withoutFollowUp])
+            ->assertSee('Send a price quote');
+    }
+
+    public function test_finishing_a_follow_up_removes_it_from_the_agenda(): void
+    {
+        $contactMessage = ContactMessage::factory()->withFollowUp()->create();
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(FollowUpAgenda::class)
+            ->callAction(TestAction::make('completeFollowUp')->table($contactMessage))
+            ->assertCanNotSeeTableRecords([$contactMessage]);
+
+        $contactMessage->refresh();
+        $this->assertFalse($contactMessage->hasFollowUp());
+        $this->assertNull($contactMessage->follow_up_note);
+        $this->assertTrue($contactMessage->hasBeenContacted());
+    }
+
+    public function test_a_follow_up_can_be_removed_without_marking_contacted(): void
+    {
+        $contactMessage = ContactMessage::factory()->withFollowUp()->create();
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ViewContactMessage::class, ['record' => $contactMessage->getRouteKey()])
+            ->callAction('cancelFollowUp');
+
+        $contactMessage->refresh();
+        $this->assertFalse($contactMessage->hasFollowUp());
+        $this->assertFalse($contactMessage->hasBeenContacted());
     }
 
     public function test_guests_cannot_see_contact_messages_in_the_admin_panel(): void

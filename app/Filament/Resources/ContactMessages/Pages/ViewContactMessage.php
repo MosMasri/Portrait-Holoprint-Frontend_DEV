@@ -31,6 +31,9 @@ class ViewContactMessage extends ViewRecord
         return [
             ContactMessageActions::markAsContacted(),
             ContactMessageActions::markAsNotContacted(),
+            ContactMessageActions::scheduleFollowUp(),
+            ContactMessageActions::completeFollowUp(),
+            ContactMessageActions::cancelFollowUp(),
             ContactMessageActions::editNotes(),
             DeleteAction::make(),
         ];
