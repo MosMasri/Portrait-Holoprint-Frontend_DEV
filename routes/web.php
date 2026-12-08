@@ -65,6 +65,12 @@ Route::post('/checkout/complete', function () {
         return redirect()->route('checkout')->with('api_error', 'The uploaded portrait is no longer available. Please upload it again.');
     }
 
+    $aiUnavailableMessage = 'Our AI model is not working at the moment. Please come back later.';
+
+    if (! config('services.holoprint.enabled')) {
+        return redirect()->route('checkout')->with('api_error', $aiUnavailableMessage);
+    }
+
     try {
         $request = Http::timeout(120)
             ->withHeaders(['X-API-Key' => config('services.holoprint.key')]);
@@ -80,11 +86,11 @@ Route::post('/checkout/complete', function () {
 
         $response = $request->post(rtrim(config('services.holoprint.url'), '/').'/api/videos');
     } catch (ConnectionException) {
-        return redirect()->route('checkout')->with('api_error', 'The processing service is unavailable. Please try again shortly.');
+        return redirect()->route('checkout')->with('api_error', $aiUnavailableMessage);
     }
 
     if ($response->failed()) {
-        return redirect()->route('checkout')->with('api_error', 'We could not send your video for processing. Please try again.');
+        return redirect()->route('checkout')->with('api_error', $aiUnavailableMessage);
     }
 
     $apiUpload = $response->json();

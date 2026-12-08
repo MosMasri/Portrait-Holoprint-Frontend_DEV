@@ -34,7 +34,7 @@
                 </ul>
                 <form action="{{ route('checkout.complete') }}" method="POST">
                     @csrf
-                    <button class="button button-accent flow-button" type="submit">Confirm demo payment <span>€350&nbsp; →</span></button>
+                    <button class="button button-accent flow-button" type="submit">Confirm payment <span>€350&nbsp; →</span></button>
                 </form>
                 <p class="fine-print">By continuing, you reserve a place in our production queue. Payment processing and the production API will be connected here later.</p>
             </section>

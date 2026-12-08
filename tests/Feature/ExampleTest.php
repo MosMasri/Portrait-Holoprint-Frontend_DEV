@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OrderStatus;
+use App\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -56,6 +58,7 @@ class ExampleTest extends TestCase
     public function test_photos_are_uploaded_before_payment_and_marked_ready_after_payment(): void
     {
         Storage::fake('local');
+        config(['services.holoprint.enabled' => true]);
         Http::fake(['*/api/videos' => Http::response(['id' => 'test-video'], 201)]);
 
         $uploadResponse = $this->post(route('upload.submit'), [
@@ -80,6 +83,31 @@ class ExampleTest extends TestCase
         $this->assertTrue(session('portrait_upload.payment_complete'));
         Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:8001/api/videos'
             && $request->hasHeader('X-API-Key'));
+    }
+
+    public function test_payment_shows_a_come_back_later_message_while_the_ai_model_is_switched_off(): void
+    {
+        Storage::fake('local');
+        Http::fake();
+        config(['services.holoprint.enabled' => false]);
+
+        $this->post(route('upload.submit'), [
+            'portrait_images' => [UploadedFile::fake()->image('front.jpg')],
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $this->post(route('checkout.complete'))
+            ->assertRedirect(route('checkout'))
+            ->assertSessionHas('api_error', 'Our AI model is not working at the moment. Please come back later.');
+
+        $this->get(route('checkout'))
+            ->assertOk()
+            ->assertSee('Our AI model is not working at the moment. Please come back later.');
+
+        $this->assertFalse(session('payment_complete'));
+        $this->assertSame(OrderStatus::AwaitingPayment, Order::sole()->status);
+        Http::assertNothingSent();
     }
 
     public function test_a_paid_upload_cannot_be_submitted_for_payment_again(): void

@@ -56,7 +56,7 @@
             <div class="fact-grid">
                 <article><strong>01</strong>
                     <h3>Reserve your slot</h3>
-                    <p>Pay €350 to start the process. For now, this is a demo payment and no real transaction is processed.</p>
+                    <p>Pay €350 to start the process.</p>
                 </article>
                 <article><strong>02</strong>
                     <h3>Upload your photos</h3>

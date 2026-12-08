@@ -70,6 +70,7 @@ class AdminPanelTest extends TestCase
     public function test_an_upload_creates_an_order_that_is_marked_paid_after_payment(): void
     {
         Storage::fake('local');
+        config(['services.holoprint.enabled' => true]);
         Http::fake(['*/api/videos' => Http::response(['id' => 'test-upload'], 201)]);
 
         $this->post(route('upload.submit'), [

@@ -36,6 +36,7 @@ return [
     ],
 
     'holoprint' => [
+        'enabled' => (bool) env('HOLOPRINT_API_ENABLED', false),
         'url' => env('HOLOPRINT_API_URL', 'http://127.0.0.1:8001'),
         'key' => env('HOLOPRINT_API_KEY'),
     ],
