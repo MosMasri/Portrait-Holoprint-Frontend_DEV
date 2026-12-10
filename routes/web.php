@@ -2,11 +2,14 @@
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Mail\NewContactMessageReceived;
+use App\Mail\NewOrderReceived;
 use App\Models\ContactMessage;
 use App\Models\Faq;
 use App\Models\Order;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -40,7 +43,11 @@ Route::post('/contact', function () {
         'phone.regex' => 'Please enter a valid phone number.',
     ]);
 
-    ContactMessage::create($validated);
+    $contactMessage = ContactMessage::create($validated);
+
+    if ($ownerAddress = config('mail.owner_address')) {
+        rescue(fn () => Mail::to($ownerAddress)->send(new NewContactMessageReceived($contactMessage)));
+    }
 
     return redirect()->route('contact')->with('contact_message_sent', true);
 })->middleware('throttle:5,1')->name('contact.submit');
@@ -117,12 +124,21 @@ Route::post('/checkout/complete', function () {
 
     $portraitUpload['api'] = $apiUpload;
 
-    Order::query()->whereKey($portraitUpload['order_id'] ?? null)->update([
-        'status' => OrderStatus::Paid,
-        'paid_at' => now(),
-        'payment_method' => $validated['payment_method'],
-        'api_response' => $apiUpload,
-    ]);
+    $order = Order::find($portraitUpload['order_id'] ?? null);
+
+    if ($order) {
+        $order->update([
+            'status' => OrderStatus::Paid,
+            'paid_at' => now(),
+            'payment_method' => $validated['payment_method'],
+            'api_response' => $apiUpload,
+        ]);
+
+        if ($ownerAddress = config('mail.owner_address')) {
+            rescue(fn () => Mail::to($ownerAddress)->send(new NewOrderReceived($order)));
+        }
+    }
+
     $portraitUpload['payment_complete'] = true;
 
     session([

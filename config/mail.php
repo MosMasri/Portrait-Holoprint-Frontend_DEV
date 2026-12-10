@@ -115,4 +115,16 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Shop Owner Notifications
+    |--------------------------------------------------------------------------
+    |
+    | New paid orders and contact requests are emailed to this address.
+    | Leave it empty to turn these emails off.
+    |
+    */
+
+    'owner_address' => env('OWNER_NOTIFICATION_EMAIL'),
+
 ];
