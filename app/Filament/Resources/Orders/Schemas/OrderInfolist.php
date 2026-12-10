@@ -35,6 +35,11 @@ class OrderInfolist
                             ->label('Paid at')
                             ->dateTime('d-m-Y H:i')
                             ->placeholder('Not paid yet'),
+                        TextEntry::make('payment_method')
+                            ->label('Paid with')
+                            ->badge()
+                            ->color('gray')
+                            ->placeholder('—'),
                     ]),
                 Section::make('Portrait photos')
                     ->columnSpanFull()

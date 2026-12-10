@@ -15,7 +15,7 @@
         <div class="flow-intro">
             <p class="eyebrow">Step 02 / Reserve your production slot</p>
             <h1>Turn your portrait<br><em>into light.</em></h1>
-            <p>Your portrait is securely stored. Pay €350 to reserve production; it will be ready for the production API afterward.</p>
+            <p>Your portrait is securely stored. Pay €350 to reserve your production slot. After payment you can follow your hologram here.</p>
         </div>
         <div class="checkout-layout">
             <section class="flow-panel">
@@ -32,14 +32,11 @@
                     <li><span>02</span> Handcrafted portrait hologram</li>
                     <li><span>03</span> Digital GIF preview after approval</li>
                 </ul>
-                <form action="{{ route('checkout.complete') }}" method="POST">
-                    @csrf
-                    <button class="button button-accent flow-button" type="submit">Confirm payment <span>€350&nbsp; →</span></button>
-                </form>
-                <p class="fine-print">By continuing, you reserve a place in our production queue. Payment processing and the production API will be connected here later.</p>
+                <a class="button button-accent flow-button" href="{{ route('checkout.payment') }}">Confirm payment <span>€350&nbsp; →</span></a>
+                <p class="fine-print">By continuing, you reserve a place in our production queue. You can pay with iDEAL, PayPal or credit card.</p>
             </section>
             <aside class="flow-note"><span class="note-mark">✳</span>
-                <p>Your portrait is already uploaded. After payment is confirmed, it will be marked ready for the production API.</p>
+                <p>Your portrait is already uploaded. After payment you will see where your hologram preview appears.</p>
             </aside>
         </div>
     </main>

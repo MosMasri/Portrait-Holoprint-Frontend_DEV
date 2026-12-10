@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Models\Order;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -67,6 +69,37 @@ class AdminPanelTest extends TestCase
         $this->assertSame('Photos look great.', $order->admin_notes);
     }
 
+    public function test_an_admin_can_delete_an_order_from_the_table_and_its_photos_are_removed(): void
+    {
+        Storage::fake('local');
+        $order = Order::factory()->create(['photo_paths' => ['portrait-uploads/front.jpg']]);
+        $otherOrder = Order::factory()->create();
+        Storage::disk('local')->put('portrait-uploads/front.jpg', 'photo');
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ListOrders::class)
+            ->callAction(TestAction::make('delete')->table($order))
+            ->assertCanNotSeeTableRecords([$order])
+            ->assertCanSeeTableRecords([$otherOrder]);
+
+        $this->assertModelMissing($order);
+        Storage::disk('local')->assertMissing('portrait-uploads/front.jpg');
+    }
+
+    public function test_an_admin_can_delete_an_order_from_the_order_page(): void
+    {
+        $order = Order::factory()->create();
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
+            ->callAction('delete')
+            ->assertRedirect('/admin/orders');
+
+        $this->assertModelMissing($order);
+    }
+
     public function test_an_upload_creates_an_order_that_is_marked_paid_after_payment(): void
     {
         Storage::fake('local');
@@ -85,11 +118,12 @@ class AdminPanelTest extends TestCase
         $this->assertSame(Order::PRICE_IN_CENTS, $order->amount_in_cents);
         $this->assertCount(1, $order->photo_paths);
 
-        $this->post(route('checkout.complete'))->assertRedirect(route('upload'));
+        $this->post(route('checkout.complete'), ['payment_method' => 'ideal'])->assertRedirect(route('checkout.success'));
 
         $order->refresh();
         $this->assertSame(OrderStatus::Paid, $order->status);
         $this->assertNotNull($order->paid_at);
+        $this->assertSame(PaymentMethod::Ideal, $order->payment_method);
         $this->assertSame(['id' => 'test-upload'], $order->api_response);
     }
 

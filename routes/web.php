@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Models\ContactMessage;
 use App\Models\Faq;
 use App\Models\Order;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 Route::get('/alt', function () {
     return view('portrait', ['faqs' => Faq::query()->visibleOnWebsite()->get()]);
@@ -51,10 +53,30 @@ Route::get('/checkout', function () {
     return view('checkout');
 })->middleware('portrait.upload')->name('checkout');
 
+Route::get('/checkout/payment', function () {
+    if (! session()->has('portrait_upload')) {
+        return redirect()->route('upload');
+    }
+
+    return view('payment', [
+        'order' => Order::find(session('portrait_upload.order_id')),
+        'paymentMethods' => PaymentMethod::cases(),
+    ]);
+})->middleware('portrait.upload')->name('checkout.payment');
+
+/**
+ * Test payment: every payment succeeds until a real payment provider (Mollie / PayPal) is connected.
+ */
 Route::post('/checkout/complete', function () {
     if (! session()->has('portrait_upload')) {
         return redirect()->route('upload');
     }
+
+    $validated = request()->validate([
+        'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
+    ], [
+        'payment_method.required' => 'Choose how you want to pay.',
+    ]);
 
     $portraitUpload = session('portrait_upload');
 
@@ -65,40 +87,40 @@ Route::post('/checkout/complete', function () {
         return redirect()->route('checkout')->with('api_error', 'The uploaded portrait is no longer available. Please upload it again.');
     }
 
-    $aiUnavailableMessage = 'Our AI model is not working at the moment. Please come back later.';
+    $apiUpload = null;
 
-    if (! config('services.holoprint.enabled')) {
-        return redirect()->route('checkout')->with('api_error', $aiUnavailableMessage);
-    }
+    if (config('services.holoprint.enabled')) {
+        try {
+            $request = Http::timeout(120)
+                ->withHeaders(['X-API-Key' => config('services.holoprint.key')]);
 
-    try {
-        $request = Http::timeout(120)
-            ->withHeaders(['X-API-Key' => config('services.holoprint.key')]);
+            foreach ($files as $file) {
+                $request = $request->attach(
+                    'file',
+                    fopen($file, 'r'),
+                    basename($file),
+                    ['Content-Type' => mime_content_type($file) ?: 'application/octet-stream'],
+                );
+            }
 
-        foreach ($files as $file) {
-            $request = $request->attach(
-                'file',
-                fopen($file, 'r'),
-                basename($file),
-                ['Content-Type' => mime_content_type($file) ?: 'application/octet-stream'],
-            );
+            $response = $request->post(rtrim(config('services.holoprint.url'), '/').'/api/videos');
+
+            if ($response->successful()) {
+                $apiUpload = $response->json();
+            } else {
+                report(new RuntimeException('Holoprint API returned HTTP '.$response->status()));
+            }
+        } catch (ConnectionException $exception) {
+            report($exception);
         }
-
-        $response = $request->post(rtrim(config('services.holoprint.url'), '/').'/api/videos');
-    } catch (ConnectionException) {
-        return redirect()->route('checkout')->with('api_error', $aiUnavailableMessage);
     }
 
-    if ($response->failed()) {
-        return redirect()->route('checkout')->with('api_error', $aiUnavailableMessage);
-    }
-
-    $apiUpload = $response->json();
     $portraitUpload['api'] = $apiUpload;
 
     Order::query()->whereKey($portraitUpload['order_id'] ?? null)->update([
         'status' => OrderStatus::Paid,
         'paid_at' => now(),
+        'payment_method' => $validated['payment_method'],
         'api_response' => $apiUpload,
     ]);
     $portraitUpload['payment_complete'] = true;
@@ -107,11 +129,21 @@ Route::post('/checkout/complete', function () {
         'portrait_upload' => $portraitUpload,
         'payment_complete' => true,
         'video_submitted' => true,
-        'api_ready' => true,
+        'api_ready' => $apiUpload !== null,
     ]);
 
-    return redirect()->route('upload')->with('payment_complete', true);
+    return redirect()->route('checkout.success');
 })->middleware('portrait.upload')->name('checkout.complete');
+
+Route::get('/checkout/success', function () {
+    if (! session('payment_complete')) {
+        return redirect()->route('upload');
+    }
+
+    return view('payment-success', [
+        'order' => Order::find(session('portrait_upload.order_id')),
+    ]);
+})->name('checkout.success');
 
 Route::get('/upload', function () {
     return view('upload');

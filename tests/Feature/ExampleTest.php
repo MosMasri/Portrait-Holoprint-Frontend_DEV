@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -74,9 +75,9 @@ class ExampleTest extends TestCase
         $portraitUpload = session('portrait_upload');
         Storage::disk('local')->assertExists($portraitUpload['path']);
 
-        $paymentResponse = $this->post(route('checkout.complete'));
+        $paymentResponse = $this->post(route('checkout.complete'), ['payment_method' => 'paypal']);
 
-        $paymentResponse->assertRedirect(route('upload'));
+        $paymentResponse->assertRedirect(route('checkout.success'));
         $this->assertTrue(session('payment_complete'));
         $this->assertTrue(session('video_submitted'));
         $this->assertTrue(session('api_ready'));
@@ -85,7 +86,30 @@ class ExampleTest extends TestCase
             && $request->hasHeader('X-API-Key'));
     }
 
-    public function test_payment_shows_a_come_back_later_message_while_the_ai_model_is_switched_off(): void
+    public function test_the_confirm_payment_button_leads_to_the_test_payment_page(): void
+    {
+        Storage::fake('local');
+
+        $this->post(route('upload.submit'), [
+            'portrait_images' => [UploadedFile::fake()->image('front.jpg')],
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $this->get(route('checkout'))
+            ->assertOk()
+            ->assertSee(route('checkout.payment'), false);
+
+        $this->get(route('checkout.payment'))
+            ->assertOk()
+            ->assertSee('Test mode')
+            ->assertSee('iDEAL')
+            ->assertSee('PayPal')
+            ->assertSee('Credit card')
+            ->assertSee('Order #'.Order::sole()->id);
+    }
+
+    public function test_a_test_payment_succeeds_and_shows_the_hologram_page_while_the_ai_model_is_switched_off(): void
     {
         Storage::fake('local');
         Http::fake();
@@ -97,17 +121,62 @@ class ExampleTest extends TestCase
             'email' => 'ada@example.com',
         ]);
 
-        $this->post(route('checkout.complete'))
-            ->assertRedirect(route('checkout'))
-            ->assertSessionHas('api_error', 'Our AI model is not working at the moment. Please come back later.');
+        $this->post(route('checkout.complete'), ['payment_method' => 'ideal'])
+            ->assertRedirect(route('checkout.success'));
 
-        $this->get(route('checkout'))
+        $this->get(route('checkout.success'))
             ->assertOk()
-            ->assertSee('Our AI model is not working at the moment. Please come back later.');
+            ->assertSee('Payment')
+            ->assertSee('successful')
+            ->assertSee('with iDEAL')
+            ->assertSee('Your hologram is being prepared');
 
-        $this->assertFalse(session('payment_complete'));
-        $this->assertSame(OrderStatus::AwaitingPayment, Order::sole()->status);
+        $order = Order::sole();
+        $this->assertSame(OrderStatus::Paid, $order->status);
+        $this->assertSame(PaymentMethod::Ideal, $order->payment_method);
+        $this->assertNull($order->api_response);
+        $this->assertTrue(session('payment_complete'));
         Http::assertNothingSent();
+    }
+
+    public function test_a_failing_ai_api_does_not_block_the_payment(): void
+    {
+        Storage::fake('local');
+        config(['services.holoprint.enabled' => true]);
+        Http::fake(['*/api/videos' => Http::response(['error' => 'down'], 500)]);
+
+        $this->post(route('upload.submit'), [
+            'portrait_images' => [UploadedFile::fake()->image('front.jpg')],
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $this->post(route('checkout.complete'), ['payment_method' => 'creditcard'])
+            ->assertRedirect(route('checkout.success'));
+
+        $this->assertSame(OrderStatus::Paid, Order::sole()->status);
+        $this->assertFalse(session('api_ready'));
+    }
+
+    public function test_a_payment_method_must_be_chosen(): void
+    {
+        Storage::fake('local');
+
+        $this->post(route('upload.submit'), [
+            'portrait_images' => [UploadedFile::fake()->image('front.jpg')],
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $this->post(route('checkout.complete'), ['payment_method' => 'bitcoin'])
+            ->assertSessionHasErrors('payment_method');
+
+        $this->assertSame(OrderStatus::AwaitingPayment, Order::sole()->status);
+    }
+
+    public function test_the_success_page_needs_a_payment(): void
+    {
+        $this->get(route('checkout.success'))->assertRedirect(route('upload'));
     }
 
     public function test_a_paid_upload_cannot_be_submitted_for_payment_again(): void
@@ -121,8 +190,9 @@ class ExampleTest extends TestCase
             'video_submitted' => true,
         ]);
 
-        $this->get(route('checkout'))->assertRedirect(route('upload'));
-        $this->post(route('checkout.complete'))->assertRedirect(route('upload'));
+        $this->get(route('checkout'))->assertRedirect(route('checkout.success'));
+        $this->get(route('checkout.payment'))->assertRedirect(route('checkout.success'));
+        $this->post(route('checkout.complete'), ['payment_method' => 'ideal'])->assertRedirect(route('checkout.success'));
     }
 
     public function test_checkout_requires_a_video_upload(): void

@@ -18,8 +18,8 @@ class RequirePortraitUpload
         $paymentIsComplete = (bool) $request->session()->get('payment_complete', false);
 
         // An upload that has already been paid for must never be paid for again.
-        if ($paymentIsComplete && $request->routeIs('checkout', 'checkout.complete')) {
-            return redirect()->route('upload');
+        if ($paymentIsComplete && $request->routeIs('checkout', 'checkout.payment', 'checkout.complete')) {
+            return redirect()->route('checkout.success');
         }
 
         return $next($request);
