@@ -11,7 +11,9 @@ use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class OrdersTable
 {
@@ -42,6 +44,11 @@ class OrdersTable
                 TextColumn::make('amount_in_cents')
                     ->label('Amount')
                     ->money('EUR', divideBy: 100),
+                TextColumn::make('hologramOrder.size_name')
+                    ->label('Hologram')
+                    ->badge()
+                    ->color('warning')
+                    ->placeholder('—'),
                 TextColumn::make('created_at')
                     ->label('Ordered')
                     ->dateTime('d-m-Y H:i')
@@ -55,6 +62,12 @@ class OrdersTable
             ->filters([
                 SelectFilter::make('status')
                     ->options(OrderStatus::class),
+                TernaryFilter::make('hologram')
+                    ->label('Hologram ordered')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->has('hologramOrder'),
+                        false: fn (Builder $query): Builder => $query->doesntHave('hologramOrder'),
+                    ),
             ])
             ->recordActions([
                 ViewAction::make(),

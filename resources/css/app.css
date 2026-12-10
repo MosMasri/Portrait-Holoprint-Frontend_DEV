@@ -247,6 +247,25 @@ em {
     margin-left: .5rem;
 }
 
+.new-order-form {
+    margin-top: 1.2rem;
+}
+
+.new-order-link {
+    border-top: 0;
+    border-right: 0;
+    border-left: 0;
+    background: none;
+    padding: 0 0 .25rem;
+    color: var(--ink);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.new-order-link:hover {
+    color: #fc8b00;
+}
+
 .hero-image {
     position: relative;
     min-height: 600px;
@@ -888,6 +907,101 @@ details p {
     font: .7rem 'DM Mono', monospace;
 }
 
+.hologram-order-button {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 1.2rem;
+}
+
+.hologram-ordered {
+    display: grid;
+    gap: .35rem;
+    margin-top: 1.2rem;
+    padding: 1rem 1.2rem;
+    border-left: 3px solid #fc8b00;
+    background: rgba(255, 255, 255, .06);
+    color: white;
+}
+
+.hologram-ordered span,
+.hologram-ordered small {
+    color: #a9b2ae;
+    font: .68rem 'DM Mono', monospace;
+}
+
+.hologram-ordered span {
+    color: #fc8b00;
+    text-transform: uppercase;
+}
+
+.hologram-errors {
+    margin: 0 0 1.5rem;
+}
+
+.hologram-sizes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+}
+
+.hologram-sizes legend {
+    margin-bottom: .8rem;
+    color: #59615e;
+    font: .68rem 'DM Mono', monospace;
+    text-transform: uppercase;
+}
+
+.hologram-size {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    padding: 1.6rem 1rem 1.3rem;
+    border: 1px solid var(--line);
+    background: white;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+
+.hologram-size:hover {
+    border-color: #fc8b00;
+}
+
+.hologram-size:has(input:checked) {
+    border-color: #fc8b00;
+    background: #fff8ef;
+    box-shadow: inset 0 0 0 1px #fc8b00;
+}
+
+.hologram-size input {
+    position: absolute;
+    top: .9rem;
+    left: .9rem;
+    accent-color: #fc8b00;
+}
+
+.hologram-size-preview {
+    display: block;
+    margin-bottom: .6rem;
+    border: 2px solid var(--ink);
+    background: linear-gradient(135deg, #fff1dc, #fc8b00);
+}
+
+
+.hologram-size strong {
+    font-size: 1.1rem;
+}
+
+.hologram-size-price {
+    color: #fc8b00;
+    font: 1rem 'DM Mono', monospace;
+}
+
 .reveal {
     animation: reveal .8s ease both;
 }
@@ -1139,6 +1253,10 @@ details p {
 
     .hologram-frame {
         aspect-ratio: 1 / 1;
+    }
+
+    .hologram-sizes {
+        gap: .6rem;
     }
 
     .flow-panel {

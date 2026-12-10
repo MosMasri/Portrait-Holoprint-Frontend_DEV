@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class FollowUpAgenda extends TableWidget
 {
-    protected static ?int $sort = 1;
+    protected static ?int $sort = 3;
 
     protected static bool $isLazy = false;
 

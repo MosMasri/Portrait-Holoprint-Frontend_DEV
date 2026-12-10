@@ -27,6 +27,15 @@ class AdminPanelTest extends TestCase
         $this->get('/admin/orders')->assertRedirect('/admin/login');
     }
 
+    public function test_the_admin_panel_shows_the_website_logo(): void
+    {
+        $this->get('/admin/login')
+            ->assertOk()
+            ->assertSee('images/dutch-holographic-laboratory-4.jpg', false)
+            ->assertSee('Dutch Holographic Laboratory')
+            ->assertDontSee('<title>Login - Laravel', false);
+    }
+
     public function test_an_admin_can_see_the_orders(): void
     {
         $orders = Order::factory()->count(2)->create();

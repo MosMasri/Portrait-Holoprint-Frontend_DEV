@@ -1,6 +1,9 @@
-<x-layout title="Pay for your portrait hologram" description="Choose how you want to pay for your portrait hologram.">
+@php
+    $formattedAmount = '€'.number_format($amountInCents / 100, 2, ',', '.');
+@endphp
+<x-layout title="Pay for your {{ strtolower($itemName) }}" description="Choose how you want to pay for your {{ strtolower($itemName) }}.">
     <section class="flow-page payment-page">
-        <a class="text-link back-link" href="{{ route('checkout') }}"><span>←</span> Back to your order</a>
+        <a class="text-link back-link" href="{{ $backUrl }}"><span>←</span> {{ $backLabel }}</a>
 
         <div class="payment-card">
             <div class="payment-test-banner" role="note">Test mode · no money is charged</div>
@@ -8,12 +11,12 @@
             <div class="payment-summary">
                 <div>
                     <p class="eyebrow">Dutch Holographic Laboratory</p>
-                    <p class="payment-summary-item">Portrait hologram{{ $order ? ' · Order #'.$order->id : '' }}</p>
+                    <p class="payment-summary-item">{{ $itemName }}{{ $order ? ' · Order #'.$order->id : '' }}</p>
                 </div>
-                <strong class="payment-amount">€350,00</strong>
+                <strong class="payment-amount">{{ $formattedAmount }}</strong>
             </div>
 
-            <form action="{{ route('checkout.complete') }}" method="POST" class="payment-form">
+            <form action="{{ $actionUrl }}" method="POST" class="payment-form">
                 @csrf
                 <fieldset>
                     <legend>Choose a payment method</legend>
@@ -33,7 +36,7 @@
                     @endforeach
                 </fieldset>
 
-                <button class="button button-accent flow-button" type="submit">Pay €350 <span>→</span></button>
+                <button class="button button-accent flow-button" type="submit">Pay {{ $formattedAmount }} <span>→</span></button>
             </form>
 
             <p class="fine-print">This is a test payment. Every payment is approved automatically and no money is charged.</p>

@@ -6,11 +6,25 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'photo_paths', 'amount_in_cents', 'status', 'paid_at', 'payment_method', 'api_response', 'admin_notes'])]
+#[Fillable([
+    'customer_id',
+    'name',
+    'email',
+    'photo_paths',
+    'amount_in_cents',
+    'status',
+    'paid_at',
+    'payment_method',
+    'api_response',
+    'admin_notes',
+])]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
@@ -49,5 +63,38 @@ class Order extends Model
             'paid_at' => 'datetime',
             'payment_method' => PaymentMethod::class,
         ];
+    }
+
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    /**
+     * The physical hologram the customer paid for with this order's photos.
+     *
+     * @return HasOne<HologramOrder, $this>
+     */
+    public function hologramOrder(): HasOne
+    {
+        return $this->hasOne(HologramOrder::class)->latestOfMany();
+    }
+
+    /**
+     * Orders whose payment counts as money received: paid, and not cancelled afterwards.
+     *
+     * @param  Builder<Order>  $query
+     */
+    public function scopeCountsAsRevenue(Builder $query): void
+    {
+        $query->whereNotNull('paid_at')->where('status', '!=', OrderStatus::Cancelled);
+    }
+
+    public function hasOrderedHologram(): bool
+    {
+        return $this->hologramOrder()->exists();
     }
 }
